@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MilkCo - Dairy Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        :root {
+            --primary: #5b8c85;
+            --secondary: #8bbd8b;
+            --accent: #e7b10a;
+            --light: #f7f9f7;
+            --dark: #3a4f52;
+            --success: #74b49b;
+            --warning: #e7b10a;
+            --danger: #e9897e;
+            --gray: #e8e8e8;
+            --card-bg: #ffffff;
+            --text-primary: #3a4f52;
+            --text-secondary: #5b7285;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f0f5f0 0%, #e6efe6 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, #4a7a72 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .logo-icon {
+            font-size: 28px;
+            color: #ffefcf;
+        }
+        
+        .logo-text {
+            font-size: 24px;
+            font-weight: 700;
+            color: white;
+        }
+        
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .notification-btn, .logout-btn {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            color: white;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.3s;
+        }
+        
+        .notification-btn:hover, .logout-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background-color: var(--danger);
+            color: white;
+            font-size: 0.7rem;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Main Container */
+        .container {
+            display: flex;
+            flex: 1;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background: linear-gradient(to bottom, var(--primary) 0%, #4a7a72 100%);
+            color: white;
+            padding: 20px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.08);
+        }
+        
+        .user-info {
+            text-align: center;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            margin-bottom: 20px;
+        }
+        
+        .user-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--secondary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin: 0 auto 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+        
+        .user-name {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            text-align: center;
+        }
+        
+        .user-id {
+            opacity: 0.9;
+            font-size: 14px;
+            text-align: center;
+        }
+        
+        .nav-menu {
+            list-style: none;
+        }
+        
+        .nav-item {
+            margin-bottom: 8px;
+        }
+        
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            text-decoration: none;
+            color: white;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        
+        .nav-link:hover, .nav-link.active {
+            background: rgba(255,255,255,0.15);
+            transform: translateX(5px);
+        }
+        
+        .nav-link i {
+            margin-right: 12px;
+            width: 20px;
+            text-align: center;
+        }
+        
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 25px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+        
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.06);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card-full {
+            grid-column: 1 / -1;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--gray);
+        }
+        
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+        }
+        
+        .bg-primary { background: var(--primary); }
+        .bg-success { background: var(--success); }
+        .bg-warning { background: var(--warning); }
+        .bg-info { background: var(--secondary); }
+        
+        /* Timer and Milk Ready Section */
+        .timer-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+        
+        .timer-label {
+            font-size: 16px;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .timer {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 25px;
+            text-align: center;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .milk-ready-btn {
+            width: 100%;
+            padding: 18px;
+            background: var(--success);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(116, 180, 155, 0.3);
+        }
+        
+        .milk-ready-btn:hover:not(:disabled) {
+            background: #63a58c;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(116, 180, 155, 0.4);
+        }
+        
+        .milk-ready-btn:disabled {
+            background: #c8d6cc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .cancel-request-btn {
+            width: 100%;
+            padding: 18px;
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(233, 137, 126, 0.3);
+            display: none;
+        }
+        
+        .cancel-request-btn:hover {
+            background: #e0776a;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(233, 137, 126, 0.4);
+        }
+        
+        .status-message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 500;
+        }
+        
+        .status-success {
+            background: rgba(116, 180, 155, 0.2);
+            color: var(--success);
+            border: 1px solid rgba(116, 180, 155, 0.3);
+        }
+        
+        .status-error {
+            background: rgba(233, 137, 126, 0.2);
+            color: var(--danger);
+            border: 1px solid rgba(233, 137, 126, 0.3);
+        }
+        
+        /* Collector Status Section */
+        .collector-section {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            flex: 1;
+        }
+        
+        .collector-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .location-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        .status-indicator {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--success);
+            margin-right: 10px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+        
+        .location-text {
+            font-weight: 600;
+            font-size: 18px;
+            color: var(--text-primary);
+        }
+        
+        /* Lane Tracking */
+        .lane-tracking {
+            margin-top: 25px;
+        }
+        
+        .lane-title {
+            text-align: center;
+            margin-bottom: 15px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        .lanes-container {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        
+        .lane {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .lane-circle {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--gray);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 8px;
+            transition: all 0.5s ease;
+            position: relative;
+        }
+        
+        .lane-circle.active {
+            background: var(--success);
+            box-shadow: 0 0 0 5px rgba(116, 180, 155, 0.3);
+            transform: scale(1.1);
+        }
+        
+        .lane-circle.completed {
+            background: var(--primary);
+        }
+        
+        .lane-circle.pending {
+            background: var(--gray);
+        }
+        
+        .lane-number {
+            font-weight: 600;
+            font-size: 14px;
+            color: white;
+        }
+        
+        .lane-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        /* Messages */
+        .message {
+            display: flex;
+            padding: 15px;
+            border-bottom: 1px solid var(--gray);
+            transition: background-color 0.2s;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        
+        .message:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .message:last-child {
+            border-bottom: none;
+        }
+        
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        
+        .message-content {
+            flex: 1;
+        }
+        
+        .message-sender {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--primary);
+        }
+        
+        .message-preview {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        
+        .message-time {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+        
+        /* Message Modal */
+        .message-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .message-modal-content {
+            background-color: white;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .message-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--gray);
+        }
+        
+        .message-modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        .message-modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+        
+        .message-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message-form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .message-form-label {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .message-form-input, .message-form-textarea {
+            padding: 12px;
+            border: 1px solid var(--gray);
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        
+        .message-form-textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+        
+        .message-form-submit {
+            padding: 15px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .message-form-submit:hover {
+            background-color: #4a7a72;
+        }
+        
+        /* Logout Modal */
+        .logout-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .logout-modal-content {
+            background-color: white;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 400px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+        
+        .logout-modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+        
+        .logout-modal-text {
+            margin-bottom: 25px;
+            color: var(--text-secondary);
+        }
+        
+        .logout-modal-actions {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .logout-modal-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .logout-modal-confirm {
+            background-color: var(--danger);
+            color: white;
+        }
+        
+        .logout-modal-confirm:hover {
+            background-color: #e0776a;
+        }
+        
+        .logout-modal-cancel {
+            background-color: var(--gray);
+            color: var(--text-primary);
+        }
+        
+        .logout-modal-cancel:hover {
+            background-color: #d8d8d8;
+        }
+        
+        /* Footer */
+        .footer {
+            background: var(--dark);
+            color: white;
+            padding: 20px 30px;
+            text-align: center;
+        }
+        
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .footer-links {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .footer-links a {
+            color: white;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        
+        .footer-links a:hover {
+            color: var(--secondary);
+        }
+        
+        .copyright {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        /* Responsive */
+        @media (max-width: 900px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                order: 2;
+            }
+            
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .lanes-container {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 15px;
+            }
+            
+            .lane {
+                width: 25%;
+            }
+            
+            .footer-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .footer-links {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon"><i class="fas fa-cow"></i></div>
+            <div class="logo-text">MilkCo</div>
+        </div>
+        <div class="header-actions">
+            <button class="notification-btn">
+                <i class="fas fa-bell"></i>
+                <span class="notification-badge">3</span>
+            </button>
+            <button class="logout-btn" id="logoutBtn">
+                <i class="fas fa-sign-out-alt"></i>
+            </button>
+        </div>
+    </header>
+    
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="user-info">
+                <div class="user-avatar">F</div>
+                <div class="user-name">Fernando</div>
+                <div class="user-id">#F001</div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="#" class="nav-link active">
+                        <i class="fas fa-home"></i> Home
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-history"></i> My History
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-map-marker-alt"></i> Collector's Location
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-inbox"></i> Messages
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-cog"></i> Settings
+                    </a>
+                </li>
+            </ul>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Timer and Milk Ready Section -->
+            <div class="card">
+                <div class="timer-section">
+                    <div class="timer-label">Remaining time to request collection</div>
+                    <div class="timer" id="countdown">01:25:56</div>
+                    <button class="milk-ready-btn" id="milkReadyBtn">
+                        <i class="fas fa-check-circle"></i> Milk Ready for Collection
+                    </button>
+                    <button class="cancel-request-btn" id="cancelRequestBtn">
+                        <i class="fas fa-times-circle"></i> Cancel Request
+                    </button>
+                    <div class="status-message" id="statusMessage"></div>
+                </div>
+            </div>
+            
+            <!-- Collector Status Card -->
+            <div class="card">
+                <div class="collector-section">
+                    <div class="collector-title">Collector's Location</div>
+                    
+                    <div class="location-status">
+                        <div class="status-indicator"></div>
+                        <div class="location-text">Now</div>
+                    </div>
+                    
+                    <div class="lane-tracking">
+                        <div class="lane-title">Lane Progress</div>
+                        <div class="lanes-container">
+                            <div class="lane">
+                                <div class="lane-circle completed">
+                                    <span class="lane-number">01</span>
+                                </div>
+                                <div class="lane-label">Lane 01</div>
+                            </div>
+                            <div class="lane">
+                                <div class="lane-circle completed">
+                                    <span class="lane-number">02</span>
+                                </div>
+                                <div class="lane-label">Lane 02</div>
+                            </div>
+                            <div class="lane">
+                                <div class="lane-circle active">
+                                    <span class="lane-number">03</span>
+                                </div>
+                                <div class="lane-label">Lane 03</div>
+                            </div>
+                            <div class="lane">
+                                <div class="lane-circle pending">
+                                    <span class="lane-number">04</span>
+                                </div>
+                                <div class="lane-label">Lane 04</div>
+                            </div>
+                            <div class="lane">
+                                <div class="lane-circle pending">
+                                    <span class="lane-number">05</span>
+                                </div>
+                                <div class="lane-label">Lane 05</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Messages Card -->
+            <div class="card card-full">
+                <div class="card-header">
+                    <h3 class="card-title">Messages</h3>
+                    <div class="card-icon bg-warning">
+                        <i class="fas fa-comments"></i>
+                    </div>
+                </div>
+                
+                <div class="message" data-sender="John Collector">
+                    <div class="message-avatar">J</div>
+                    <div class="message-content">
+                        <div class="message-sender">John Collector</div>
+                        <div class="message-preview">Currently collecting at Lane 03</div>
+                        <div class="message-time">10:24 AM</div>
+                    </div>
+                </div>
+                
+                <div class="message" data-sender="MilkCo Quality Team">
+                    <div class="message-avatar">M</div>
+                    <div class="message-content">
+                        <div class="message-sender">MilkCo Quality Team</div>
+                        <div class="message-preview">Lane 01 & 02 completed successfully</div>
+                        <div class="message-time">Yesterday</div>
+                    </div>
+                </div>
+                
+                <div class="message" data-sender="System">
+                    <div class="message-avatar">S</div>
+                    <div class="message-content">
+                        <div class="message-sender">System</div>
+                        <div class="message-preview">Next collection: Lane 04</div>
+                        <div class="message-time">Monday</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="logo">
+                <div class="logo-icon"><i class="fas fa-cow"></i></div>
+                <div class="logo-text">MilkCo</div>
+            </div>
+            <div class="footer-links">
+                <a href="#">About Us</a>
+                <a href="#">Contact</a>
+                <a href="#">Privacy Policy</a>
+                <a href="#">Terms of Service</a>
+            </div>
+        </div>
+        <div class="copyright">
+            © 2023 MilkCo. All rights reserved.
+        </div>
+    </footer>
+
+    <!-- Message Modal -->
+    <div class="message-modal" id="messageModal">
+        <div class="message-modal-content">
+            <div class="message-modal-header">
+                <h3 class="message-modal-title">Send Message</h3>
+                <button class="message-modal-close" id="messageModalClose">&times;</button>
+            </div>
+            <form class="message-form" id="messageForm">
+                <div class="message-form-group">
+                    <label class="message-form-label" for="recipient">To:</label>
+                    <input type="text" class="message-form-input" id="recipient" readonly>
+                </div>
+                <div class="message-form-group">
+                    <label class="message-form-label" for="messageText">Message:</label>
+                    <textarea class="message-form-textarea" id="messageText" placeholder="Type your message here..." required></textarea>
+                </div>
+                <button type="submit" class="message-form-submit">Send Message</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Logout Modal -->
+    <div class="logout-modal" id="logoutModal">
+        <div class="logout-modal-content">
+            <h3 class="logout-modal-title">Logout</h3>
+            <p class="logout-modal-text">Are you sure you want to logout from your account?</p>
+            <div class="logout-modal-actions">
+                <button class="logout-modal-btn logout-modal-confirm" id="logoutConfirm">Yes, Logout</button>
+                <button class="logout-modal-btn logout-modal-cancel" id="logoutCancel">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Countdown timer functionality
+        function startTimer(duration, display) {
+            let timer = duration;
+            const interval = setInterval(function () {
+                const hours = Math.floor(timer / 3600);
+                const minutes = Math.floor((timer % 3600) / 60);
+                const seconds = Math.floor(timer % 60);
+                
+                display.textContent = 
+                    (hours < 10 ? "0" + hours : hours) + ":" +
+                    (minutes < 10 ? "0" + minutes : minutes) + ":" +
+                    (seconds < 10 ? "0" + seconds : seconds);
+                
+                if (--timer < 0) {
+                    clearInterval(interval);
+                    display.textContent = "00:00:00";
+                    milkReadyBtn.disabled = true;
+                    statusMessage.textContent = "Time expired. Cannot send collection request.";
+                    statusMessage.className = "status-message status-error";
+                }
+                
+                // Store the current timer value for later use
+                window.currentTimerValue = timer;
+            }, 1000);
+            
+            return interval;
+        }
+        
+        // Lane tracking simulation
+        function simulateLaneProgress() {
+            const lanes = document.querySelectorAll('.lane-circle');
+            let currentActive = 2; // Starting at lane 3 (index 2)
+            
+            setInterval(() => {
+                // Mark current active as completed
+                lanes[currentActive].classList.remove('active');
+                lanes[currentActive].classList.add('completed');
+                
+                // Move to next lane
+                currentActive++;
+                
+                if (currentActive < lanes.length) {
+                    lanes[currentActive].classList.remove('pending');
+                    lanes[currentActive].classList.add('active');
+                    
+                    // Update message
+                    const messages = document.querySelectorAll('.message-preview');
+                    messages[0].textContent = `Currently collecting at Lane 0${currentActive + 1}`;
+                } else {
+                    // Reset if all lanes are completed
+                    lanes.forEach(lane => {
+                        lane.classList.remove('active', 'completed');
+                        lane.classList.add('pending');
+                    });
+                    
+                    lanes[0].classList.remove('pending');
+                    lanes[0].classList.add('active');
+                    currentActive = 0;
+                    
+                    // Update message
+                    const messages = document.querySelectorAll('.message-preview');
+                    messages[0].textContent = "Starting new collection round at Lane 01";
+                }
+            }, 5000); // Change lane every 5 seconds
+        }
+        
+        window.onload = function () {
+            // Set initial time to 1 hour, 25 minutes, 56 seconds
+            const eightyFiveMinutes = 85 * 60 + 56;
+            const display = document.querySelector('#countdown');
+            const milkReadyBtn = document.querySelector('#milkReadyBtn');
+            const cancelRequestBtn = document.querySelector('#cancelRequestBtn');
+            const statusMessage = document.querySelector('#statusMessage');
+            const logoutBtn = document.querySelector('#logoutBtn');
+            const logoutModal = document.querySelector('#logoutModal');
+            const logoutConfirm = document.querySelector('#logoutConfirm');
+            const logoutCancel = document.querySelector('#logoutCancel');
+            const messageModal = document.querySelector('#messageModal');
+            const messageModalClose = document.querySelector('#messageModalClose');
+            const messageForm = document.querySelector('#messageForm');
+            const recipientInput = document.querySelector('#recipient');
+            const messageText = document.querySelector('#messageText');
+            
+            let timerInterval = startTimer(eightyFiveMinutes, display);
+            
+            // Handle milk ready button click
+            milkReadyBtn.addEventListener('click', function() {
+                if (!milkReadyBtn.disabled) {
+                    statusMessage.textContent = "Collection request sent to collector successfully!";
+                    statusMessage.className = "status-message status-success";
+                    
+                    // Hide milk ready button and show cancel button
+                    milkReadyBtn.style.display = 'none';
+                    cancelRequestBtn.style.display = 'block';
+                }
+            });
+            
+            // Handle cancel request button click
+            cancelRequestBtn.addEventListener('click', function() {
+                statusMessage.textContent = "Collection request cancelled.";
+                statusMessage.className = "status-message status-error";
+                
+                // Show milk ready button and hide cancel button
+                milkReadyBtn.style.display = 'block';
+                cancelRequestBtn.style.display = 'none';
+                
+                // Restart the timer with the current value
+                clearInterval(timerInterval);
+                timerInterval = startTimer(window.currentTimerValue, display);
+            });
+            
+            // Handle logout button click
+            logoutBtn.addEventListener('click', function() {
+                logoutModal.style.display = 'flex';
+            });
+            
+            // Handle logout confirmation
+            logoutConfirm.addEventListener('click', function() {
+                alert('Logout successful!');
+                logoutModal.style.display = 'none';
+            });
+            
+            // Handle logout cancellation
+            logoutCancel.addEventListener('click', function() {
+                logoutModal.style.display = 'none';
+            });
+            
+            // Handle message clicks
+            const messages = document.querySelectorAll('.message');
+            messages.forEach(message => {
+                message.addEventListener('click', function() {
+                    const sender = this.getAttribute('data-sender');
+                    recipientInput.value = sender;
+                    messageModal.style.display = 'flex';
+                });
+            });
+            
+            // Close message modal
+            messageModalClose.addEventListener('click', function() {
+                messageModal.style.display = 'none';
+                messageForm.reset();
+            });
+            
+            // Handle message form submission
+            messageForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                if (messageText.value.trim() !== '') {
+                    alert(`Message sent to ${recipientInput.value} successfully!`);
+                    messageModal.style.display = 'none';
+                    messageForm.reset();
+                }
+            });
+            
+            // Close modals when clicking outside
+            window.addEventListener('click', function(e) {
+                if (e.target === logoutModal) {
+                    logoutModal.style.display = 'none';
+                }
+                if (e.target === messageModal) {
+                    messageModal.style.display = 'none';
+                    messageForm.reset();
+                }
+            });
+            
+            // Start lane progress simulation
+            simulateLaneProgress();
+        };
+    </script>
+</body>
+</html>
