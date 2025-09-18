@@ -1,8 +1,18 @@
-import mongoose from 'mongoose';
+const mongoose = require('mongoose');
 
-export const connectDB = async () => {
-  const uri = process.env.MONGO_URI;
-  if (!uri) throw new Error('MONGO_URI missing');
-  await mongoose.connect(uri, { autoIndex: true });
-  console.log('MongoDB connected');
+// Set strictQuery to true to suppress the deprecation warning
+mongoose.set('strictQuery', true);
+
+const connectDB = async () => {
+  try {
+    const conn = await mongoose.connect(process.env.MONGO_URI);
+    console.log(`MongoDB Connected: ${conn.connection.host}`);
+  } catch (error) {
+    console.error('MongoDB Connection Error:');
+    console.error(`Error Message: ${error.message}`);
+    console.error('Error Details:', error);
+    process.exit(1);
+  }
 };
+
+module.exports = connectDB;

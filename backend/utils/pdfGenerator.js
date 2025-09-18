@@ -1,38 +1,199 @@
-import PDFDocument from 'pdfkit';
-import fs from 'fs';
+const PDFDocument = require('pdfkit');
+const fs = require('fs');
 
+const generateCollectionHistory = async (history, collectorName) => {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument();
+    const buffers = [];
+    
+    doc.on('data', buffers.push.bind(buffers));
+    doc.on('end', () => {
+      const pdfData = Buffer.concat(buffers);
+      resolve(pdfData);
+    });
+    
+    doc.fontSize(20).text(`Milk Collection History - ${collectorName}`, { align: 'center' });
+    doc.moveDown();
+    
+    doc.fontSize(12).text(`Date: ${new Date().toLocaleDateString()}`, { align: 'right' });
+    doc.moveDown();
+    
+    // Table header
+    doc.fontSize(14).text('Date', 50, 150, { width: 100, align: 'left' });
+    doc.text('Farmer', 150, 150, { width: 150, align: 'left' });
+    doc.text('Quantity (L)', 300, 150, { width: 100, align: 'left' });
+    doc.text('Price ($)', 400, 150, { width: 100, align: 'left' });
+    doc.text('Status', 500, 150, { width: 100, align: 'left' });
+    
+    // Table content
+    let yPosition = 180;
+    history.forEach(record => {
+      doc.fontSize(12).text(record.date.toLocaleDateString(), 50, yPosition, { width: 100, align: 'left' });
+      doc.text(record.farmerId.name, 150, yPosition, { width: 150, align: 'left' });
+      doc.text(record.quantity.toString(), 300, yPosition, { width: 100, align: 'left' });
+      doc.text(record.price.toFixed(2), 400, yPosition, { width: 100, align: 'left' });
+      doc.text(record.paymentStatus, 500, yPosition, { width: 100, align: 'left' });
+      yPosition += 30;
+    });
+    
+    doc.end();
+  });
+};
 
-export const generateCollectionReport = async ({ collector, history, forDate }) => {
-await fs.promises.mkdir('./reports', { recursive: true });
-const filePath = `./reports/${collector._id}_${new Date(forDate).toISOString().slice(0,10)}.pdf`;
-const doc = new PDFDocument({ margin: 36 });
-const stream = fs.createWriteStream(filePath);
-doc.pipe(stream);
+const generateOrderHistory = async (orders, salesRepName) => {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument();
+    const buffers = [];
+    
+    doc.on('data', buffers.push.bind(buffers));
+    doc.on('end', () => {
+      const pdfData = Buffer.concat(buffers);
+      resolve(pdfData);
+    });
+    
+    doc.fontSize(20).text(`Order History - ${salesRepName}`, { align: 'center' });
+    doc.moveDown();
+    
+    doc.fontSize(12).text(`Date: ${new Date().toLocaleDateString()}`, { align: 'right' });
+    doc.moveDown();
+    
+    // Table header
+    doc.fontSize(14).text('Shop', 50, 150, { width: 150, align: 'left' });
+    doc.text('Items', 200, 150, { width: 150, align: 'left' });
+    doc.text('Total ($)', 350, 150, { width: 100, align: 'left' });
+    doc.text('Status', 450, 150, { width: 100, align: 'left' });
+    
+    // Table content
+    let yPosition = 180;
+    orders.forEach(order => {
+      const itemsText = order.items.map(item => `${item.productId.name} (${item.quantity})`).join(', ');
+      doc.fontSize(12).text(order.shopId.name, 50, yPosition, { width: 150, align: 'left' });
+      doc.text(itemsText, 200, yPosition, { width: 150, align: 'left' });
+      doc.text(order.totalAmount.toFixed(2), 350, yPosition, { width: 100, align: 'left' });
+      doc.text(order.status, 450, yPosition, { width: 100, align: 'left' });
+      yPosition += 30;
+    });
+    
+    doc.end();
+  });
+};
 
+const generateInventoryLog = async (logs, managerName) => {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument();
+    const buffers = [];
+    
+    doc.on('data', buffers.push.bind(buffers));
+    doc.on('end', () => {
+      const pdfData = Buffer.concat(buffers);
+      resolve(pdfData);
+    });
+    
+    doc.fontSize(20).text(`Inventory Log - ${managerName}`, { align: 'center' });
+    doc.moveDown();
+    
+    doc.fontSize(12).text(`Date: ${new Date().toLocaleDateString()}`, { align: 'right' });
+    doc.moveDown();
+    
+    // Table header
+    doc.fontSize(14).text('Product', 50, 150, { width: 150, align: 'left' });
+    doc.text('Added', 200, 150, { width: 100, align: 'left' });
+    doc.text('Remaining', 300, 150, { width: 100, align: 'left' });
+    
+    // Table content
+    let yPosition = 180;
+    logs.forEach(log => {
+      doc.fontSize(12).text(log.productId.name, 50, yPosition, { width: 150, align: 'left' });
+      doc.text(log.addedQuantity.toString(), 200, yPosition, { width: 100, align: 'left' });
+      doc.text(log.remainingQuantity.toString(), 300, yPosition, { width: 100, align: 'left' });
+      yPosition += 30;
+    });
+    
+    doc.end();
+  });
+};
 
-doc.fontSize(18).text(`Collector Daily Report`, { align: 'center' });
-doc.moveDown(0.25);
-doc.fontSize(12).text(`Collector: ${collector.name}`);
-doc.text(`Date: ${new Date(forDate).toDateString()}`);
-doc.moveDown();
+const generateOrders = async (orders, managerName) => {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument();
+    const buffers = [];
+    
+    doc.on('data', buffers.push.bind(buffers));
+    doc.on('end', () => {
+      const pdfData = Buffer.concat(buffers);
+      resolve(pdfData);
+    });
+    
+    doc.fontSize(20).text(`Orders - ${managerName}`, { align: 'center' });
+    doc.moveDown();
+    
+    doc.fontSize(12).text(`Date: ${new Date().toLocaleDateString()}`, { align: 'right' });
+    doc.moveDown();
+    
+    // Table header
+    doc.fontSize(14).text('Shop', 50, 150, { width: 150, align: 'left' });
+    doc.text('Sales Rep', 200, 150, { width: 150, align: 'left' });
+    doc.text('Items', 350, 150, { width: 150, align: 'left' });
+    doc.text('Total ($)', 500, 150, { width: 100, align: 'left' });
+    doc.text('Status', 600, 150, { width: 100, align: 'left' });
+    
+    // Table content
+    let yPosition = 180;
+    orders.forEach(order => {
+      const itemsText = order.items.map(item => `${item.productId.name} (${item.quantity})`).join(', ');
+      doc.fontSize(12).text(order.shopId.name, 50, yPosition, { width: 150, align: 'left' });
+      doc.text(order.salesRepId.name, 200, yPosition, { width: 150, align: 'left' });
+      doc.text(itemsText, 350, yPosition, { width: 150, align: 'left' });
+      doc.text(order.totalAmount.toFixed(2), 500, yPosition, { width: 100, align: 'left' });
+      doc.text(order.status, 600, yPosition, { width: 100, align: 'left' });
+      yPosition += 30;
+    });
+    
+    doc.end();
+  });
+};
 
+const generateDeliveryHistory = async (deliveries, deliveryPersonName) => {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument();
+    const buffers = [];
+    
+    doc.on('data', buffers.push.bind(buffers));
+    doc.on('end', () => {
+      const pdfData = Buffer.concat(buffers);
+      resolve(pdfData);
+    });
+    
+    doc.fontSize(20).text(`Delivery History - ${deliveryPersonName}`, { align: 'center' });
+    doc.moveDown();
+    
+    doc.fontSize(12).text(`Date: ${new Date().toLocaleDateString()}`, { align: 'right' });
+    doc.moveDown();
+    
+    // Table header
+    doc.fontSize(14).text('Shop', 50, 150, { width: 150, align: 'left' });
+    doc.text('Delivery Date', 200, 150, { width: 150, align: 'left' });
+    doc.text('Amount ($)', 350, 150, { width: 100, align: 'left' });
+    doc.text('Status', 450, 150, { width: 100, align: 'left' });
+    
+    // Table content
+    let yPosition = 180;
+    deliveries.forEach(delivery => {
+      doc.fontSize(12).text(delivery.shopId.name, 50, yPosition, { width: 150, align: 'left' });
+      doc.text(delivery.deliveryDate.toLocaleDateString(), 200, yPosition, { width: 150, align: 'left' });
+      doc.text(delivery.amount.toFixed(2), 350, yPosition, { width: 100, align: 'left' });
+      doc.text(delivery.status, 450, yPosition, { width: 100, align: 'left' });
+      yPosition += 30;
+    });
+    
+    doc.end();
+  });
+};
 
-doc.fontSize(12).text('Farmer | Qty (L) | Price/L | Total | Payment | CollectedAt');
-doc.moveTo(36, doc.y).lineTo(559, doc.y).stroke();
-
-
-let grand = 0;
-for (const h of history) {
-grand += h.total;
-doc.text(`${h.farmer.name} | ${h.quantityLiters} | ${h.pricePerLiter} | ${h.total} | ${h.paymentStatus} | ${new Date(h.collectedAt).toLocaleString()}`);
-}
-
-
-doc.moveDown();
-doc.fontSize(14).text(`Grand Total: ${grand}`);
-doc.end();
-
-
-await new Promise((res) => stream.on('finish', res));
-return filePath;
+module.exports = {
+  generateCollectionHistory,
+  generateOrderHistory,
+  generateInventoryLog,
+  generateOrders,
+  generateDeliveryHistory,
 };

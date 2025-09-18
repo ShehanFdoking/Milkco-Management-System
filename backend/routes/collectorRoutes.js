@@ -1,26 +1,24 @@
-import { Router } from 'express';
-import { auth } from '../middleware/auth.js';
-import {
-  registerCollector,
-  loginCollector,
+const express = require('express');
+const router = express.Router();
+const {
+  getPendingRequests,
   acceptRequest,
-  deleteFromSchedule,
+  getSchedule,
   startRide,
-  updateLaneProgress,
-  recordCollectionForRequest,
-  completeDayAndGenerateReport
-} from '../controllers/collectorController.js';
+  completeLane,
+  deleteRequestFromSchedule,
+  getCollectionHistory,
+  generateHistoryPDF,
+} = require('../controllers/collectorController');
+const { protect, collector } = require('../middlewares/authMiddleware');
 
-const router = Router();
+router.get('/requests', protect, collector, getPendingRequests);
+router.put('/requests/:id/accept', protect, collector, acceptRequest);
+router.get('/schedule', protect, collector, getSchedule);
+router.put('/schedule/start', protect, collector, startRide);
+router.put('/schedule/lane/:laneId/complete', protect, collector, completeLane);
+router.delete('/schedule/request/:id', protect, collector, deleteRequestFromSchedule);
+router.get('/history', protect, collector, getCollectionHistory);
+router.get('/history/pdf', protect, collector, generateHistoryPDF);
 
-router.post('/register', registerCollector);
-router.post('/login', loginCollector);
-
-router.post('/accept', auth(['collector']), acceptRequest);
-router.delete('/schedule/request/:requestId', auth(['collector']), deleteFromSchedule);
-router.post('/ride/start', auth(['collector']), startRide);
-router.post('/ride/lane-progress', auth(['collector']), updateLaneProgress);
-router.post('/ride/request/:requestId/quantity', auth(['collector']), recordCollectionForRequest);
-router.post('/ride/complete', auth(['collector']), completeDayAndGenerateReport);
-
-export default router;
+module.exports = router;

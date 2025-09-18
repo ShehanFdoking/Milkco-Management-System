@@ -1,88 +1,135 @@
-import Farmer from '../models/Farmer.js';
-import Request from '../models/Request.js';
-import { signToken } from '../middleware/auth.js';
-import { forDateConsidering8AM, isAfterEightAM } from '../utils/time.js';
-import { notifyCollectorNewRequest, notifyCollectorCancel, notifyDashboardUpdate } from '../utils/notifications.js';
+const FarmerRequest = require('../models/FarmerRequest');
+const MilkHistory = require('../models/MilkHistory');
+const Schedule = require('../models/Schedule');
+const notifications = require('../utils/notifications');
 
-// Register Farmer
-export const registerFarmer = async (req, res) => {
+// @desc    Create milk collection request
+// @route   POST /api/farmer/request
+// @access  Private/Farmer
+const createRequest = async (req, res) => {
   try {
-    const farmer = new Farmer(req.body);
-    await farmer.save();
-    const token = signToken(farmer._id, 'farmer');
-    res.status(201).json({ token, farmer });
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-};
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const cutoff = new Date(today);
+    cutoff.setHours(8, 0, 0, 0);
 
-// Login Farmer
-export const loginFarmer = async (req, res) => {
-  try {
-    const { phone, password } = req.body;
-    const farmer = await Farmer.findOne({ phone });
-    if (!farmer || !(await farmer.comparePassword(password))) {
-      return res.status(401).json({ message: 'Invalid credentials' });
+    let requestDate = today;
+    if (now > cutoff) {
+      // After 8am, schedule for next day
+      requestDate = new Date(today);
+      requestDate.setDate(requestDate.getDate() + 1);
     }
-    const token = signToken(farmer._id, 'farmer');
-    res.json({ token, farmer });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
 
-// Create Request
-export const createRequest = async (req, res) => {
-  try {
-    const { collectorId, lane } = req.body;
-    if (!collectorId || !lane) return res.status(400).json({ message: 'collectorId and lane required' });
+    // Check if request already exists for today
+    const existingRequest = await FarmerRequest.findOne({
+      farmerId: req.user._id,
+      date: requestDate,
+    });
 
-    const forDate = forDateConsidering8AM();
-    const request = await Request.create({ farmer: req.user.id, collector: collectorId, lane, forDate });
+    if (existingRequest) {
+      return res.status(400).json({ message: 'Request already exists for this date' });
+    }
 
-    notifyCollectorNewRequest(collectorId, { requestId: request._id, lane, forDate });
-    notifyDashboardUpdate(collectorId);
+    const request = await FarmerRequest.create({
+      farmerId: req.user._id,
+      date: requestDate,
+    });
+
+    // Notify collectors
+    notifications.notifyCollectors('new-request', request);
 
     res.status(201).json(request);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
   }
 };
 
-// Cancel Request
-export const cancelRequest = async (req, res) => {
+// @desc    Cancel milk collection request
+// @route   PUT /api/farmer/request/:id/cancel
+// @access  Private/Farmer
+const cancelRequest = async (req, res) => {
   try {
-    const { requestId } = req.params;
-    const request = await Request.findById(requestId);
-    if (!request) return res.status(404).json({ message: 'Request not found' });
-    if (request.farmer.toString() !== req.user.id) return res.status(403).json({ message: 'Not your request' });
+    const request = await FarmerRequest.findById(req.params.id);
 
-    const after8 = isAfterEightAM();
-
-    if (request.status === 'PENDING') {
-      request.status = 'CANCELLED_BY_FARMER';
-      request.cancelledAt = new Date();
-      await request.save();
-      notifyCollectorCancel(request.collector.toString(), { requestId });
-      notifyDashboardUpdate(request.collector.toString());
-      return res.json({ message: after8 ? 'Cancelled after 8AM' : 'Cancelled before accept' });
+    if (!request) {
+      return res.status(404).json({ message: 'Request not found' });
     }
 
-    if (request.status === 'ACCEPTED') {
-      request.status = 'CANCELLED_AFTER_ACCEPT';
-      request.cancelledAt = new Date();
-      await request.save();
-      notifyDashboardUpdate(request.collector.toString());
-      return res.json({ message: 'Marked cancelled after accept' });
+    if (request.farmerId.toString() !== req.user._id.toString()) {
+      return res.status(401).json({ message: 'Not authorized' });
     }
 
-    res.status(400).json({ message: 'Cannot cancel at this stage' });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+    request.status = 'cancelled';
+    await request.save();
+
+    // If request is already in schedule, update schedule
+    const schedule = await Schedule.findOne({
+      'requests.requestId': request._id,
+    });
+
+    if (schedule) {
+      const scheduleRequest = schedule.requests.find(
+        (r) => r.requestId.toString() === request._id.toString()
+      );
+      
+      if (scheduleRequest) {
+        scheduleRequest.status = 'cancelled';
+        await schedule.save();
+      }
+    }
+
+    // Notify collectors
+    notifications.notifyCollectors('request-cancelled', request);
+
+    res.json({ message: 'Request cancelled' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
   }
 };
 
-// Farmer History
-export const myHistory = async (req, res) => {
-  res.redirect(`/api/history/farmer/${req.user.id}`);
+// @desc    Get farmer's milk history
+// @route   GET /api/farmer/history
+// @access  Private/Farmer
+const getMilkHistory = async (req, res) => {
+  try {
+    const history = await MilkHistory.find({ farmerId: req.user._id })
+      .sort({ date: -1 })
+      .populate('collectorId', 'name');
+
+    res.json(history);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Get request time remaining
+// @route   GET /api/farmer/request-time
+// @access  Private/Farmer
+const getRequestTimeRemaining = async (req, res) => {
+  try {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const cutoff = new Date(today);
+    cutoff.setHours(8, 0, 0, 0);
+
+    let timeRemaining = 0;
+    if (now < cutoff) {
+      timeRemaining = cutoff - now;
+    }
+
+    res.json({ timeRemaining });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+module.exports = {
+  createRequest,
+  cancelRequest,
+  getMilkHistory,
+  getRequestTimeRemaining,
 };
