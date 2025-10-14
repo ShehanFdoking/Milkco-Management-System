@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { protect, authorize } = require('../middlewares/authMiddleware');
 const {
   addProduct,
   getProducts,
@@ -7,18 +8,35 @@ const {
   getTodayInventoryLog,
   getOrders,
   acceptOrder,
+  rejectOrder,
   generateInventoryLogPDF,
   generateOrdersPDF,
+  updateProduct,
+  deleteProduct,
+  getPendingOrders,
+  getProcessedOrders,
+  checkProductAvailability
 } = require('../controllers/inventoryController');
-const { protect, inventory } = require('../middlewares/authMiddleware');
 
-router.post('/products', protect, inventory, addProduct);
-router.get('/products', protect, inventory, getProducts);
-router.put('/products/:id/quantity', protect, inventory, updateProductQuantity);
-router.get('/logs/today', protect, inventory, getTodayInventoryLog);
-router.get('/logs/pdf', protect, inventory, generateInventoryLogPDF);
-router.get('/orders', protect, inventory, getOrders);
-router.put('/orders/:id/accept', protect, inventory, acceptOrder);
-router.get('/orders/pdf', protect, inventory, generateOrdersPDF);
+// All routes require authentication
+router.use(protect);
+
+// Public routes
+router.post('/products', addProduct);
+router.get('/products', getProducts);
+router.put('/products/:id/quantity', updateProductQuantity);
+router.put('/products/:id', updateProduct);
+router.delete('/products/:id', deleteProduct);
+// router.get('/logs/today', getTodLog);
+// router.get('/logs/pdf', generaLogPDF);
+router.get('/orders', getOrders);
+router.put('/orders/:id/accept', acceptOrder);
+router.put('/orders/:id/reject', rejectOrder);
+router.get('/orders/pdf', generateOrdersPDF);
+
+// Routes specifically for inventory staff
+router.get('/pending-orders', authorize('inventory'), getPendingOrders);
+router.get('/processed-orders', authorize('inventory'), getProcessedOrders);
+router.get('/check-availability/:productId/:quantity', authorize('inventory'), checkProductAvailability);
 
 module.exports = router;
