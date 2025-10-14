@@ -1,22 +1,34 @@
 const express = require('express');
 const router = express.Router();
+const { protect, authorize } = require('../middlewares/authMiddleware');
 const {
   createOrder,
   getTodayOrders,
   getOrderHistory,
+  updateOrder,
+  deleteOrder,
   getLeaderboard,
+  rebuildLeaderboard,
   registerShop,
   getShops,
   generateOrderHistoryPDF,
 } = require('../controllers/salesRepController');
-const { protect, salesRep } = require('../middlewares/authMiddleware');
 
-router.post('/orders', protect, salesRep, createOrder);
-router.get('/orders/today', protect, salesRep, getTodayOrders);
-router.get('/orders/history', protect, salesRep, getOrderHistory);
-router.get('/orders/pdf', protect, salesRep, generateOrderHistoryPDF);
-router.get('/leaderboard', protect, salesRep, getLeaderboard);
-router.post('/shops', protect, salesRep, registerShop);
-router.get('/shops', protect, salesRep, getShops);
+// Order routes
+router.post('/orders', protect, authorize('sales-rep', 'admin'), createOrder);
+router.get('/orders/today', protect, authorize('sales-rep', 'admin'), getTodayOrders);
+router.get('/orders/history', protect, authorize('sales-rep', 'admin'), getOrderHistory);
+router.put('/orders/:orderId', protect, authorize('sales-rep', 'admin'), updateOrder);
+router.delete('/orders/:orderId', protect, authorize('sales-rep', 'admin'), deleteOrder);
+
+// Leaderboard routes
+router.get('/leaderboard', protect, authorize('sales-rep', 'admin'), getLeaderboard);
+router.post('/leaderboard/rebuild', protect, authorize('admin'), rebuildLeaderboard);
+
+// Shop routes
+router.post('/shops', protect, authorize('sales-rep', 'admin'), registerShop);
+router.get('/shops', protect, authorize('sales-rep', 'admin'), getShops);
+
+
 
 module.exports = router;
