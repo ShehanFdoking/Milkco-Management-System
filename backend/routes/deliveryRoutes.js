@@ -1,20 +1,18 @@
 const express = require('express');
 const router = express.Router();
+const { protect, authorize } = require('../middlewares/authMiddleware');
 const {
   getAvailableOrders,
-  takeOrder,
-  getTodayDeliveries,
-  completeDelivery,
+  getAssignedOrders,
   getDeliveryHistory,
-  generateDeliveryHistoryPDF,
 } = require('../controllers/deliveryController');
-const { protect, delivery } = require('../middlewares/authMiddleware');
 
-router.get('/orders', protect, delivery, getAvailableOrders);
-router.put('/orders/:id/take', protect, delivery, takeOrder);
-router.get('/today', protect, delivery, getTodayDeliveries);
-router.put('/deliveries/:id/complete', protect, delivery, completeDelivery);
-router.get('/history', protect, delivery, getDeliveryHistory);
-router.get('/history/pdf', protect, delivery, generateDeliveryHistoryPDF);
+// All routes require authentication
+router.use(protect);
+
+// Routes specifically for delivery staff
+router.get('/available-orders', authorize('delivery-staff'), getAvailableOrders);
+router.get('/assigned-orders', authorize('delivery-staff'), getAssignedOrders);
+router.get('/history', authorize('delivery-staff'), getDeliveryHistory);
 
 module.exports = router;

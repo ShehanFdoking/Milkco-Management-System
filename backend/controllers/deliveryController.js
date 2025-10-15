@@ -2,136 +2,85 @@ const Order = require('../models/Order');
 const Delivery = require('../models/Delivery');
 const pdfGenerator = require('../utils/pdfGenerator');
 
-// @desc    Get available orders
-// @route   GET /api/delivery/orders
-// @access  Private/Delivery
+// Get orders available for delivery
 const getAvailableOrders = async (req, res) => {
   try {
-    const orders = await Order.find({ status: 'accepted' })
-      .populate('shopId', 'name address')
-      .populate('items.productId', 'name');
-
-    res.json(orders);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Server Error' });
-  }
-};
-
-// @desc    Take order for delivery
-// @route   PUT /api/delivery/orders/:id/take
-// @access  Private/Delivery
-const takeOrder = async (req, res) => {
-  try {
-    const order = await Order.findById(req.params.id);
-
-    if (!order) {
-      return res.status(404).json({ message: 'Order not found' });
-    }
-
-    if (order.status !== 'accepted') {
-      return res.status(400).json({ message: 'Order is not available for delivery' });
-    }
-
-    // Create delivery record
-    const delivery = await Delivery.create({
-      orderId: order._id,
-      deliveryPersonId: req.user._id,
-      shopId: order.shopId,
-      amount: order.totalAmount,
-    });
-
-    // Update order status
-    order.status = 'on-delivery';
-    await order.save();
-
-    res.json({ message: 'Order taken for delivery', delivery });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Server Error' });
-  }
-};
-
-// @desc    Get today's deliveries
-// @route   GET /api/delivery/today
-// @access  Private/Delivery
-const getTodayDeliveries = async (req, res) => {
-  try {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    const deliveries = await Delivery.find({
-      deliveryPersonId: req.user._id,
-      deliveryDate: { $gte: today, $lt: tomorrow },
+    const orders = await Order.find({ 
+      status: 'ready_for_delivery' 
     })
-      .populate('orderId', 'items')
-      .populate('shopId', 'name address');
-
-    res.json(deliveries);
+    .populate('salesRepId', 'name uid')
+    .populate('items.productId', 'name description')
+    .populate('shopId', 'name') // <-- Make sure this line exists!
+    .populate('inventoryApproval.approvedBy', 'name uid')
+    .sort({ createdAt: 1 }); // Oldest first
+    
+    res.status(200).json({
+      success: true,
+      count: orders.length,
+      orders
+    });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Server Error' });
+    console.error('Error fetching available orders:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
   }
 };
 
-// @desc    Complete delivery
-// @route   PUT /api/delivery/deliveries/:id/complete
-// @access  Private/Delivery
-const completeDelivery = async (req, res) => {
+// Get orders assigned to this delivery person
+const getAssignedOrders = async (req, res) => {
   try {
-    const delivery = await Delivery.findById(req.params.id);
-
-    if (!delivery) {
-      return res.status(404).json({ message: 'Delivery not found' });
-    }
-
-    if (delivery.deliveryPersonId.toString() !== req.user._id.toString()) {
-      return res.status(401).json({ message: 'Not authorized' });
-    }
-
-    if (delivery.status === 'completed') {
-      return res.status(400).json({ message: 'Delivery already completed' });
-    }
-
-    // Update delivery status
-    delivery.status = 'completed';
-    await delivery.save();
-
-    // Update order status
-    const order = await Order.findById(delivery.orderId);
-    if (order) {
-      order.status = 'done';
-      await order.save();
-    }
-
-    res.json({ message: 'Delivery completed' });
+    const orders = await Order.find({
+      status: 'assigned_to_delivery',
+      'deliveryInfo.assignedTo': req.user._id
+    })
+    .populate('salesRepId', 'name uid')
+    .populate('items.productId', 'name description')
+    .populate('shopId', 'name') // <-- Make sure this line exists!
+    .sort({ 'deliveryInfo.assignedAt': -1 }); // Newest assignments first
+    
+    res.status(200).json({
+      success: true,
+      count: orders.length,
+      orders
+    });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Server Error' });
+    console.error('Error fetching assigned orders:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
   }
 };
 
-// @desc    Get delivery history
-// @route   GET /api/delivery/history
-// @access  Private/Delivery
+// Get delivery history for this delivery person
 const getDeliveryHistory = async (req, res) => {
   try {
-    const deliveries = await Delivery.find({ deliveryPersonId: req.user._id })
-      .sort({ deliveryDate: -1 })
-      .populate('shopId', 'name');
-
-    res.json(deliveries);
+    const orders = await Order.find({
+      status: 'delivered',
+      'deliveryInfo.assignedTo': req.user._id
+    })
+    .populate('salesRepId', 'name uid')
+    .populate('shopId', 'name') // <-- Make sure this line exists!
+    .populate('items.productId', 'name description')
+    .sort({ 'deliveryInfo.deliveredAt': -1 }); // Most recent deliveries first
+    
+    res.status(200).json({
+      success: true,
+      count: orders.length,
+      orders
+    });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Server Error' });
+    console.error('Error fetching delivery history:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
   }
 };
 
-// @desc    Generate delivery history PDF
-// @route   GET /api/delivery/history/pdf
-// @access  Private/Delivery
+// Generate delivery history PDF
 const generateDeliveryHistoryPDF = async (req, res) => {
   try {
     const deliveries = await Delivery.find({ deliveryPersonId: req.user._id })
@@ -149,11 +98,10 @@ const generateDeliveryHistoryPDF = async (req, res) => {
   }
 };
 
+// Export all controller functions
 module.exports = {
   getAvailableOrders,
-  takeOrder,
-  getTodayDeliveries,
-  completeDelivery,
+  getAssignedOrders,
   getDeliveryHistory,
-  generateDeliveryHistoryPDF,
+  generateDeliveryHistoryPDF
 };
